@@ -2,9 +2,11 @@
  * SimulationResults.tsx — Numerical progress and results for one simulation.
  */
 
-import type { SimulationChunk } from '../types/simulation'
+import { METHOD_LABELS, type SimulationChunk, type SimulationMethod } from '../types/simulation'
 
 interface SimulationResultsProps {
+  /** Method used for the current run, independent of edits to the form. */
+  method: SimulationMethod
   /** Most recent progress chunk received from the backend. */
   latestChunk: SimulationChunk | null
   /** Number of samples requested for the current run. */
@@ -22,6 +24,7 @@ function formatStatistic(value: number): string {
 
 /** Display the latest numerical values received from the simulation stream. */
 export default function SimulationResults({
+  method,
   latestChunk,
   requestedSamples,
   isRunning,
@@ -38,7 +41,7 @@ export default function SimulationResults({
       aria-live="polite"
     >
       <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-        Standard Monte Carlo results
+        {METHOD_LABELS[method]} results
       </h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
         The integral estimate updates as sample batches arrive from the backend.

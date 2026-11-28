@@ -14,7 +14,7 @@ import axios from 'axios'
 import SimulationControls from './components/SimulationControls'
 import SimulationResults from './components/SimulationResults'
 import { useSimulation } from './hooks/useSimulation'
-import type { SimulationConfig } from './types/simulation'
+import type { SimulationConfig, SimulationMethod } from './types/simulation'
 import ConvergencePlot from './visualisations/ConvergencePlot'
 import UncertaintyPlot from './visualisations/UncertaintyPlot'
 
@@ -51,6 +51,7 @@ export default function App() {
   const [status, setStatus] = useState<ConnectionStatus>('checking')
   const [message, setMessage] = useState<string>('')
   const [requestedSamples, setRequestedSamples] = useState<number | null>(null)
+  const [method, setMethod] = useState<SimulationMethod>('standard-mc')
   const [analyticalValue, setAnalyticalValue] = useState<number | null>(null)
   const { chunks, isRunning, error, runSimulation } = useSimulation()
 
@@ -85,6 +86,7 @@ export default function App() {
 
   /** Record the chart reference values and start a validated simulation run. */
   async function handleRun(config: SimulationConfig): Promise<void> {
+    setMethod(config.method)
     setRequestedSamples(config.n_samples)
     setAnalyticalValue(calculateAnalyticalValue(config))
     await runSimulation(config)
@@ -160,6 +162,7 @@ export default function App() {
             onRun={handleRun}
           />
           <SimulationResults
+            method={method}
             latestChunk={latestChunk}
             requestedSamples={requestedSamples}
             isRunning={isRunning}

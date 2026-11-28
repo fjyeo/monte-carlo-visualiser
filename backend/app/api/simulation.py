@@ -14,9 +14,11 @@ The stream ends with a final event where the JSON contains "complete": true.
 """
 
 import json
+from typing import Iterable, Iterator
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
+from app.simulation.importance_sampling import ImportanceSamplingConfig, run_importance_sampling
 from app.simulation.standard_mc import SimulationConfig, run_standard_mc
 
 
@@ -45,25 +47,25 @@ def _format_sse(data: dict) -> str:
     Returns:
         str: A correctly formatted SSE message string.
     """
-    return f"data: {json.dumps(data)}\n\n"
+    return f"data: {json.dumps(data, allow_nan=False)}\n\n"
 
 
-def _stream_simulation(config: SimulationConfig):
+def _stream_simulation(chunks: Iterable[dict]) -> Iterator[str]:
     """
-    Generator that wraps run_standard_mc and formats each chunk as SSE.
+    Format each simulation chunk as SSE.
 
     Catches any exception raised by the simulation and sends a final
     error event so the client can surface a meaningful message rather
     than simply seeing the stream close unexpectedly.
 
     Args:
-        config (SimulationConfig): Parameters forwarded to run_standard_mc.
+        chunks: Progress snapshots from the selected simulation.
 
     Yields:
         str: SSE-formatted strings, one per progress snapshot.
     """
     try:
-        for chunk in run_standard_mc(config):
+        for chunk in chunks:
             yield _format_sse(chunk)
     except Exception as exc:
         # Send a structured error event before closing the stream.
@@ -94,6 +96,17 @@ def standard_mc_endpoint(config: SimulationConfig) -> StreamingResponse:
                            Cache-Control and X-Accel-Buffering headers are set
                            to prevent proxies from buffering the stream.
     """
+    return _simulation_response(run_standard_mc(config))
+
+
+@router.post("/importance-sampling")
+def importance_sampling_endpoint(config: ImportanceSamplingConfig) -> StreamingResponse:
+    """Stream results from an importance-sampling run using the chosen proposal."""
+    return _simulation_response(run_importance_sampling(config))
+
+
+def _simulation_response(chunks: Iterable[dict]) -> StreamingResponse:
+    """Use the same SSE response settings for both simulation methods."""
     headers = {
         # Prevent browsers and reverse proxies from caching SSE streams.
         "Cache-Control": "no-cache",
@@ -102,7 +115,7 @@ def standard_mc_endpoint(config: SimulationConfig) -> StreamingResponse:
     }
 
     return StreamingResponse(
-        _stream_simulation(config),
+        _stream_simulation(chunks),
         media_type="text/event-stream",
         headers=headers,
     )

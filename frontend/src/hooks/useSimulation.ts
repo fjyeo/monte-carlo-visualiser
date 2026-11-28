@@ -13,8 +13,10 @@
 import { useState } from 'react'
 import type { SimulationChunk, SimulationConfig } from '../types/simulation'
 
-// The backend SSE endpoint (proxied through Vite's dev server).
-const ENDPOINT = '/api/simulate/standard-mc'
+interface SimulationStreamError {
+  error: true
+  message: string
+}
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -32,7 +34,7 @@ interface UseSimulationReturn {
 // ── Stream parsing helper ─────────────────────────────────────────────────────
 
 /**
- * Parse a single SSE line and return the JSON payload, or null if the
+ * Parse a single SSE line and return the progress or error payload, or null if the
  * line is not a data event (e.g. blank lines or comment lines).
  *
  * SSE data lines have the format:  data: <JSON string>
@@ -40,10 +42,10 @@ interface UseSimulationReturn {
  * @param line - One raw text line from the SSE stream.
  * @returns Parsed object, or null if the line carries no data.
  */
-function parseSseLine(line: string): SimulationChunk | null {
+function parseSseLine(line: string): SimulationChunk | SimulationStreamError | null {
   if (!line.startsWith('data: ')) return null
   try {
-    return JSON.parse(line.slice('data: '.length)) as SimulationChunk
+    return JSON.parse(line.slice('data: '.length)) as SimulationChunk | SimulationStreamError
   } catch {
     return null
   }
@@ -81,6 +83,9 @@ async function consumeSseStream(
     for (const line of lines) {
       const chunk = parseSseLine(line.trimEnd())
       if (chunk !== null) {
+        if ('error' in chunk) {
+          throw new Error(chunk.message)
+        }
         onChunk(chunk)
       }
     }
@@ -116,10 +121,11 @@ export function useSimulation(): UseSimulationReturn {
     setIsRunning(true)
 
     try {
-      const response = await fetch(ENDPOINT, {
+      const { method, ...requestBody } = config
+      const response = await fetch(`/api/simulate/${method}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(config),
+        body: JSON.stringify(requestBody),
       })
 
       if (!response.ok || !response.body) {

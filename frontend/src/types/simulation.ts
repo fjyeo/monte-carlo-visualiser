@@ -9,17 +9,34 @@
 /** Mathematical functions currently available for integration. */
 export type IntegrandName = 'x' | 'x_squared' | 'sin_x'
 
+/** Simulation methods and their matching API route names. */
+export type SimulationMethod = 'standard-mc' | 'importance-sampling'
+
+/** Distributions available for drawing samples. */
+export type SamplingDistribution = 'uniform' | 'normal'
+
+export const METHOD_LABELS: Record<SimulationMethod, string> = {
+  'standard-mc': 'Standard Monte Carlo',
+  'importance-sampling': 'Importance Sampling',
+}
+
 /**
  * Parameters sent to the backend to configure a simulation run.
  *
- * Maps to `SimulationConfig` in backend/app/simulation/standard_mc.py.
+ * The method selects the API route; the remaining fields form the request body.
  */
 export interface SimulationConfig {
+  method: SimulationMethod
+
   /** Total number of random samples to draw. */
   n_samples: number
 
-  /** The sampling distribution currently supported by the backend. */
-  distribution: 'uniform'
+  /** The sampling distribution; Standard Monte Carlo uses Uniform only. */
+  distribution: SamplingDistribution
+
+  /** Normal proposal settings, omitted for Uniform runs. */
+  proposal_mean?: number
+  proposal_std_dev?: number
 
   /** Preset mathematical function evaluated at every random sample. */
   integrand: IntegrandName
@@ -52,8 +69,7 @@ export interface SimulationChunk {
   running_estimate: number
 
   /**
-   * Unbiased variance of the scaled function values accumulated so far.
-   * Will be 0 for the very first sample.
+   * Unbiased sample variance of the contributions to the running estimate.
    */
   running_variance: number
 
