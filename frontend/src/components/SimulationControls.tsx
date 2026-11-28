@@ -1,5 +1,5 @@
 /**
- * SimulationControls.tsx — Input form for a Standard Monte Carlo run.
+ * SimulationControls.tsx — Input form for a Monte Carlo run.
  *
  * The form keeps editable values as strings so fields can be cleared without
  * immediately converting an empty value to zero. Values are converted to a
@@ -7,7 +7,13 @@
  */
 
 import { useState, type FormEvent } from 'react'
-import type { IntegrandName, SimulationConfig } from '../types/simulation'
+import {
+  METHOD_LABELS,
+  type IntegrandName,
+  type SamplingDistribution,
+  type SimulationConfig,
+  type SimulationMethod,
+} from '../types/simulation'
 
 interface SimulationControlsProps {
   /** True while a simulation request is in progress. */
@@ -19,6 +25,10 @@ interface SimulationControlsProps {
 }
 
 interface SimulationFormValues {
+  method: SimulationMethod
+  distribution: SamplingDistribution
+  proposalMean: string
+  proposalStdDev: string
   nSamples: string
   integrand: IntegrandName
   lowerBound: string
@@ -27,11 +37,20 @@ interface SimulationFormValues {
 }
 
 const INITIAL_VALUES: SimulationFormValues = {
+  method: 'standard-mc',
+  distribution: 'uniform',
+  proposalMean: '0.5',
+  proposalStdDev: '0.5',
   nSamples: '1000',
   integrand: 'x_squared',
   lowerBound: '0',
   upperBound: '1',
   randomSeed: '42',
+}
+
+/** Determine whether the selected method and distribution need Normal settings. */
+function usesNormalProposal(values: SimulationFormValues): boolean {
+  return values.method === 'importance-sampling' && values.distribution === 'normal'
 }
 
 /**
@@ -62,6 +81,17 @@ function validateForm(values: SimulationFormValues): string | null {
     return 'Lower bound must be less than upper bound.'
   }
 
+  if (usesNormalProposal(values)) {
+    const proposalMean = Number(values.proposalMean)
+    const proposalStdDev = Number(values.proposalStdDev)
+    if (values.proposalMean.trim() === '' || !Number.isFinite(proposalMean)) {
+      return 'Proposal mean must be a valid number.'
+    }
+    if (!Number.isFinite(proposalStdDev) || proposalStdDev <= 0) {
+      return 'Proposal standard deviation must be greater than zero.'
+    }
+  }
+
   if (values.randomSeed.trim() !== '') {
     const randomSeed = Number(values.randomSeed)
     if (!Number.isSafeInteger(randomSeed) || randomSeed < 0) {
@@ -80,11 +110,17 @@ function validateForm(values: SimulationFormValues): string | null {
  */
 function buildConfig(values: SimulationFormValues): SimulationConfig {
   const config: SimulationConfig = {
+    method: values.method,
     n_samples: Number(values.nSamples),
-    distribution: 'uniform',
+    distribution: usesNormalProposal(values) ? 'normal' : 'uniform',
     integrand: values.integrand,
     lower_bound: Number(values.lowerBound),
     upper_bound: Number(values.upperBound),
+  }
+
+  if (config.distribution === 'normal') {
+    config.proposal_mean = Number(values.proposalMean)
+    config.proposal_std_dev = Number(values.proposalStdDev)
   }
 
   if (values.randomSeed.trim() !== '') {
@@ -135,10 +171,26 @@ export default function SimulationControls({
         Simulation parameters
       </h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-        Estimate a definite integral using uniform random samples.
+        Estimate a definite integral using the selected Monte Carlo method.
       </p>
 
       <form className="mt-6 space-y-5" onSubmit={handleSubmit} noValidate>
+        <div>
+          <label className="text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="method">
+            Method
+          </label>
+          <select
+            className={inputClasses}
+            id="method"
+            value={values.method}
+            disabled={isRunning}
+            onChange={(event) => updateValue('method', event.target.value as SimulationMethod)}
+          >
+            <option value="standard-mc">{METHOD_LABELS['standard-mc']}</option>
+            <option value="importance-sampling">{METHOD_LABELS['importance-sampling']}</option>
+          </select>
+        </div>
+
         <div>
           <label
             className="text-sm font-medium text-slate-700 dark:text-slate-200"
@@ -168,17 +220,59 @@ export default function SimulationControls({
             className="text-sm font-medium text-slate-700 dark:text-slate-200"
             htmlFor="distribution"
           >
-            Distribution
+            {values.method === 'importance-sampling' ? 'Proposal distribution' : 'Distribution'}
           </label>
           <select
             className={inputClasses}
             id="distribution"
-            defaultValue="uniform"
-            disabled={isRunning}
+            value={values.method === 'standard-mc' ? 'uniform' : values.distribution}
+            disabled={isRunning || values.method === 'standard-mc'}
+            onChange={(event) => updateValue('distribution', event.target.value as SamplingDistribution)}
           >
             <option value="uniform">Uniform</option>
+            {values.method === 'importance-sampling' && <option value="normal">Normal</option>}
           </select>
         </div>
+
+        {usesNormalProposal(values) && (
+          <div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="proposal-mean">
+                  Proposal mean
+                </label>
+                <input
+                  className={inputClasses}
+                  id="proposal-mean"
+                  type="number"
+                  step="any"
+                  value={values.proposalMean}
+                  disabled={isRunning}
+                  onChange={(event) => updateValue('proposalMean', event.target.value)}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="proposal-std-dev">
+                  Proposal standard deviation
+                </label>
+                <input
+                  className={inputClasses}
+                  id="proposal-std-dev"
+                  type="number"
+                  step="any"
+                  value={values.proposalStdDev}
+                  disabled={isRunning}
+                  onChange={(event) => updateValue('proposalStdDev', event.target.value)}
+                />
+              </div>
+            </div>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Choose a proposal that samples across the integration bounds. Draws outside the bounds
+              count towards the sample total but contribute zero. If few draws land inside, the
+              estimate and its confidence interval can be unreliable.
+            </p>
+          </div>
+        )}
 
         <div>
           <label

@@ -20,7 +20,7 @@ Reference for Welford's algorithm:
 """
 
 import math
-from typing import Generator, Literal, Optional
+from typing import Callable, Generator, Literal, Optional
 
 import numpy as np
 from pydantic import BaseModel, Field, model_validator
@@ -36,15 +36,13 @@ IntegrandName = Literal["x", "x_squared", "sin_x"]
 
 # ── Configuration model ───────────────────────────────────────────────────────
 
-class SimulationConfig(BaseModel):
+class IntegralConfig(BaseModel):
     """
-    All parameters needed to run a Standard Monte Carlo simulation.
+    Parameters shared by both Monte Carlo integral estimators.
 
     Attributes:
         n_samples (int): Total number of random samples to draw, from 100 to
                          100,000 inclusive.
-        distribution (str): Name of the sampling distribution.
-                            Only "uniform" is supported in this version.
         integrand (str): Preset mathematical function to integrate.
         lower_bound (float): Lower limit of the sampling interval.
         upper_bound (float): Upper limit of the sampling interval.
@@ -53,19 +51,18 @@ class SimulationConfig(BaseModel):
                                      a different sequence each time.
     """
     n_samples: int = Field(ge=100, le=100_000)
-    distribution: Literal["uniform"]
     integrand: IntegrandName
     lower_bound: float
     upper_bound: float
     random_seed: Optional[int] = None
 
     @model_validator(mode="after")
-    def validate_sampling_bounds(self) -> "SimulationConfig":
+    def validate_sampling_bounds(self) -> "IntegralConfig":
         """
         Check that the sampling interval has a positive width.
 
         Returns:
-            SimulationConfig: The validated configuration.
+            IntegralConfig: The validated configuration.
 
         Raises:
             ValueError: If the lower bound is not below the upper bound.
@@ -74,6 +71,12 @@ class SimulationConfig(BaseModel):
             raise ValueError("lower_bound must be less than upper_bound")
 
         return self
+
+
+class SimulationConfig(IntegralConfig):
+    """Configure Standard Monte Carlo with uniform sampling."""
+
+    distribution: Literal["uniform"]
 
 
 # ── Integrand evaluation ─────────────────────────────────────────────────────
@@ -155,22 +158,34 @@ def _sample_variance(count: int, M2: float) -> float:
 # ── Main generator ────────────────────────────────────────────────────────────
 
 def run_standard_mc(config: SimulationConfig) -> Generator[dict, None, None]:
-    """
-    Run a Standard Monte Carlo simulation, yielding progress chunks.
+    """Estimate the integral from uniformly sampled, interval-scaled values."""
+    rng = np.random.default_rng(config.random_seed)
+    interval_width = config.upper_bound - config.lower_bound
 
-    Draws samples uniformly from the configured bounds and evaluates the
-    selected function. Each function value is multiplied by the interval
-    width so the running mean estimates the definite integral. A snapshot is
-    yielded every CHUNK_SIZE samples, followed by a final complete snapshot.
+    def draw_contribution() -> tuple[float, float]:
+        """Draw a uniform coordinate and calculate its scaled function value."""
+        sample = float(rng.uniform(config.lower_bound, config.upper_bound))
+        return sample, interval_width * evaluate_integrand(sample, config.integrand)
+
+    yield from stream_contributions(config.n_samples, draw_contribution)
+
+
+def stream_contributions(
+    n_samples: int,
+    draw_contribution: Callable[[], tuple[float, float]],
+) -> Generator[dict, None, None]:
+    """
+    Accumulate sample contributions and stream the shared result format.
 
     Args:
-        config (SimulationConfig): All parameters for this simulation run.
+        n_samples (int): Total number of draws to process.
+        draw_contribution: Function returning a sample and its contribution.
 
     Yields:
         dict: Progress snapshot containing:
             - "sample_number" (int): Index of the last sample in this chunk.
             - "running_estimate" (float): Current definite-integral estimate.
-            - "running_variance" (float): Variance of scaled function values.
+            - "running_variance" (float): Sample variance of contributions.
             - "standard_error" (float): Uncertainty of the current estimate.
             - "confidence_interval_lower" (float): Lower 95% interval limit.
             - "confidence_interval_upper" (float): Upper 95% interval limit.
@@ -178,10 +193,6 @@ def run_standard_mc(config: SimulationConfig) -> Generator[dict, None, None]:
             - "complete" (bool, final only): True when the run is finished.
 
     """
-    # Seed NumPy's RNG for reproducibility if a seed was provided.
-    rng = np.random.default_rng(config.random_seed)
-    interval_width = config.upper_bound - config.lower_bound
-
     # Welford accumulators — updated incrementally with each sample.
     welford_count: int = 0
     welford_mean: float = 0.0
@@ -193,18 +204,10 @@ def run_standard_mc(config: SimulationConfig) -> Generator[dict, None, None]:
     # Buffer that collects raw samples for the current chunk window.
     chunk_samples: list[float] = []
 
-    for i in range(1, config.n_samples + 1):
-        # Draw one uniform sample from [lower_bound, upper_bound].
-        sample: float = float(
-            rng.uniform(config.lower_bound, config.upper_bound)
-        )
+    for i in range(1, n_samples + 1):
+        sample, sample_contribution = draw_contribution()
 
-        # Scaling f(x) by the interval width makes its mean estimate the
-        # definite integral over the configured bounds.
-        function_value = evaluate_integrand(sample, config.integrand)
-        sample_contribution = interval_width * function_value
-
-        # Update Welford's algorithm with the scaled function value.
+        # Update Welford's algorithm with the contribution to the estimate.
         welford_count, welford_mean, welford_M2 = _welford_update(
             welford_count, welford_mean, welford_M2, sample_contribution
         )
@@ -213,7 +216,7 @@ def run_standard_mc(config: SimulationConfig) -> Generator[dict, None, None]:
 
         # Yield a progress snapshot at every CHUNK_SIZE boundary.
         is_chunk_boundary = (i % CHUNK_SIZE == 0)
-        is_last_sample = (i == config.n_samples)
+        is_last_sample = (i == n_samples)
 
         if is_chunk_boundary or is_last_sample:
             sample_variance = _sample_variance(welford_count, welford_M2)
