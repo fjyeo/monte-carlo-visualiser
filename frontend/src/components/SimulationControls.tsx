@@ -112,7 +112,7 @@ function buildConfig(values: SimulationFormValues): SimulationConfig {
   const config: SimulationConfig = {
     method: values.method,
     n_samples: Number(values.nSamples),
-    distribution: usesNormalProposal(values) ? 'normal' : 'uniform',
+    distribution: values.method === 'standard-mc' ? 'uniform' : values.distribution,
     integrand: values.integrand,
     lower_bound: Number(values.lowerBound),
     upper_bound: Number(values.upperBound),
@@ -231,8 +231,16 @@ export default function SimulationControls({
           >
             <option value="uniform">Uniform</option>
             {values.method === 'importance-sampling' && <option value="normal">Normal</option>}
+            {values.method === 'importance-sampling' && <option value="laplace">Laplace</option>}
           </select>
         </div>
+
+        {values.method === 'importance-sampling' && values.distribution === 'laplace' && (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Laplace is centred at the midpoint of the bounds, with a scale of half the interval
+            width. Draws outside the bounds count towards the sample total but contribute zero.
+          </p>
+        )}
 
         {usesNormalProposal(values) && (
           <div>

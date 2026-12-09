@@ -13,7 +13,7 @@ export type IntegrandName = 'x' | 'x_squared' | 'sin_x'
 export type SimulationMethod = 'standard-mc' | 'importance-sampling'
 
 /** Distributions available for drawing samples. */
-export type SamplingDistribution = 'uniform' | 'normal'
+export type SamplingDistribution = 'uniform' | 'normal' | 'laplace'
 
 export const METHOD_LABELS: Record<SimulationMethod, string> = {
   'standard-mc': 'Standard Monte Carlo',
@@ -34,7 +34,7 @@ export interface SimulationConfig {
   /** The sampling distribution; Standard Monte Carlo uses Uniform only. */
   distribution: SamplingDistribution
 
-  /** Normal proposal settings, omitted for Uniform runs. */
+  /** Normal proposal settings, omitted for other distributions. */
   proposal_mean?: number
   proposal_std_dev?: number
 
