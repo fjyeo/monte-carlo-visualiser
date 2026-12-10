@@ -37,30 +37,30 @@ export default function SimulationResults({
 
   return (
     <section
-      className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800"
+      className="rounded-2xl border border-ui-border bg-ui-surface p-6 shadow-sm"
       aria-live="polite"
     >
-      <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+      <h2 className="text-xl font-semibold text-ui-text">
         {METHOD_LABELS[method]} results
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-ui-muted">
         The integral estimate updates as sample batches arrive from the backend.
       </p>
 
       {error !== null ? (
         <div
-          className="mt-6 rounded-lg border border-red-300 bg-red-50 p-4 text-red-800"
+          className="mt-6 rounded-lg border border-ui-error bg-ui-subtle p-4 text-ui-error"
           role="alert"
         >
           <p className="font-semibold">Simulation error</p>
           <p className="mt-1 text-sm">{error}</p>
         </div>
       ) : latestChunk === null ? (
-        <div className="mt-6 rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-600">
-          <p className="font-medium text-slate-700 dark:text-slate-200">
+        <div className="mt-6 rounded-lg border border-dashed border-ui-border p-8 text-center">
+          <p className="font-medium text-ui-text">
             {isRunning ? 'Preparing the simulation…' : 'No simulation results yet'}
           </p>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-ui-muted">
             Enter valid parameters and run the simulation to see numerical output.
           </p>
         </div>
@@ -68,58 +68,58 @@ export default function SimulationResults({
         <div className="mt-6 space-y-6">
           <div>
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-200">Progress</span>
-              <span className="text-slate-600 dark:text-slate-300">{progress}%</span>
+              <span className="font-medium text-ui-text">Progress</span>
+              <span className="text-ui-muted">{progress}%</span>
             </div>
-            <progress className="mt-2 h-3 w-full accent-indigo-600" max="100" value={progress}>
+            <progress className="mt-2 h-3 w-full accent-ui-action" max="100" value={progress}>
               {progress}%
             </progress>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-ui-muted">
               {latestChunk.sample_number.toLocaleString()} of{' '}
               {requestedSamples?.toLocaleString()} samples processed
             </p>
           </div>
 
           <dl className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-700">
-              <dt className="text-sm text-slate-600 dark:text-slate-300">
+            <div className="rounded-xl bg-ui-subtle p-4">
+              <dt className="text-sm text-ui-muted">
                 Running estimate
               </dt>
-              <dd className="mt-1 font-mono text-xl font-semibold text-slate-900 dark:text-white">
+              <dd className="mt-1 font-mono text-xl font-semibold text-ui-text">
                 {formatStatistic(latestChunk.running_estimate)}
               </dd>
             </div>
 
-            <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-700">
-              <dt className="text-sm text-slate-600 dark:text-slate-300">
+            <div className="rounded-xl bg-ui-subtle p-4">
+              <dt className="text-sm text-ui-muted">
                 Sample variance
               </dt>
-              <dd className="mt-1 font-mono text-xl font-semibold text-slate-900 dark:text-white">
+              <dd className="mt-1 font-mono text-xl font-semibold text-ui-text">
                 {formatStatistic(latestChunk.running_variance)}
               </dd>
             </div>
 
-            <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-700">
-              <dt className="text-sm text-slate-600 dark:text-slate-300">
+            <div className="rounded-xl bg-ui-subtle p-4">
+              <dt className="text-sm text-ui-muted">
                 Standard error
               </dt>
-              <dd className="mt-1 font-mono text-xl font-semibold text-slate-900 dark:text-white">
+              <dd className="mt-1 font-mono text-xl font-semibold text-ui-text">
                 {formatStatistic(latestChunk.standard_error)}
               </dd>
             </div>
 
-            <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-700">
-              <dt className="text-sm text-slate-600 dark:text-slate-300">
+            <div className="rounded-xl bg-ui-subtle p-4">
+              <dt className="text-sm text-ui-muted">
                 Approximate 95% confidence interval
               </dt>
-              <dd className="mt-1 font-mono text-base font-semibold text-slate-900 dark:text-white">
+              <dd className="mt-1 font-mono text-base font-semibold text-ui-text">
                 [{formatStatistic(latestChunk.confidence_interval_lower)},{' '}
                 {formatStatistic(latestChunk.confidence_interval_upper)}]
               </dd>
             </div>
           </dl>
 
-          <p className="rounded-lg bg-indigo-50 p-3 text-sm font-medium text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+          <p className="rounded-lg bg-ui-subtle p-3 text-sm font-medium text-ui-text">
             Status: {latestChunk.complete ? 'Simulation complete' : 'Simulation running'}
           </p>
         </div>

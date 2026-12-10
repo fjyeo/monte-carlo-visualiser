@@ -158,7 +158,7 @@ function drawReferenceLine(
     .attr('x2', CHART_WIDTH - MARGIN.right)
     .attr('y1', referenceY)
     .attr('y2', referenceY)
-    .attr('stroke', '#ea580c')
+    .attr('stroke', 'var(--color-reference)')
     .attr('stroke-width', 2)
     .attr('stroke-dasharray', '7 5')
 
@@ -201,20 +201,20 @@ export default function ConvergencePlot({
   }, [chunks, requestedSamples, analyticalValue])
 
   return (
-    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-      <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+    <section className="mt-6 rounded-2xl border border-ui-border bg-ui-surface p-6 shadow-sm">
+      <h2 className="text-xl font-semibold text-ui-text">
         Convergence plot
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-ui-muted">
         The running estimate should approach the analytical integral as more samples are processed.
       </p>
 
       {chunks.length === 0 ? (
-        <div className="mt-6 rounded-lg border border-dashed border-slate-300 p-10 text-center dark:border-slate-600">
-          <p className="font-medium text-slate-700 dark:text-slate-200">
+        <div className="mt-6 rounded-lg border border-dashed border-ui-border p-10 text-center">
+          <p className="font-medium text-ui-text">
             No convergence data yet
           </p>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-ui-muted">
             Run a simulation to plot the streamed integral estimate.
           </p>
         </div>
@@ -227,7 +227,7 @@ export default function ConvergencePlot({
             role="img"
             aria-label="Convergence plot of integral estimate against number of samples"
           />
-          <figcaption className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
+          <figcaption className="mt-3 text-center text-xs text-ui-muted">
             The solid line and circular markers show the running estimate. The dashed line shows
             the analytical value of the selected integral.
           </figcaption>

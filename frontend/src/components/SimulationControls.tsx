@@ -163,20 +163,20 @@ export default function SimulationControls({
   }
 
   const inputClasses =
-    'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-700'
+    'mt-1 w-full rounded-lg border border-ui-border bg-ui-input px-3 py-2 text-ui-text shadow-sm disabled:cursor-not-allowed disabled:bg-ui-subtle'
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-      <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+    <section className="rounded-2xl border border-ui-border bg-ui-surface p-6 shadow-sm">
+      <h2 className="text-xl font-semibold text-ui-text">
         Simulation parameters
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-ui-muted">
         Estimate a definite integral using the selected Monte Carlo method.
       </p>
 
       <form className="mt-6 space-y-5" onSubmit={handleSubmit} noValidate>
         <div>
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="method">
+          <label className="text-sm font-medium text-ui-text" htmlFor="method">
             Method
           </label>
           <select
@@ -193,7 +193,7 @@ export default function SimulationControls({
 
         <div>
           <label
-            className="text-sm font-medium text-slate-700 dark:text-slate-200"
+            className="text-sm font-medium text-ui-text"
             htmlFor="n-samples"
           >
             Sample count
@@ -210,14 +210,14 @@ export default function SimulationControls({
             disabled={isRunning}
             onChange={(event) => updateValue('nSamples', event.target.value)}
           />
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-ui-muted">
             Enter a whole number from 100 to 100,000.
           </p>
         </div>
 
         <div>
           <label
-            className="text-sm font-medium text-slate-700 dark:text-slate-200"
+            className="text-sm font-medium text-ui-text"
             htmlFor="distribution"
           >
             {values.method === 'importance-sampling' ? 'Proposal distribution' : 'Distribution'}
@@ -236,7 +236,7 @@ export default function SimulationControls({
         </div>
 
         {values.method === 'importance-sampling' && values.distribution === 'laplace' && (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-ui-muted">
             Laplace is centred at the midpoint of the bounds, with a scale of half the interval
             width. Draws outside the bounds count towards the sample total but contribute zero.
           </p>
@@ -246,7 +246,7 @@ export default function SimulationControls({
           <div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="proposal-mean">
+                <label className="text-sm font-medium text-ui-text" htmlFor="proposal-mean">
                   Proposal mean
                 </label>
                 <input
@@ -260,7 +260,7 @@ export default function SimulationControls({
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-200" htmlFor="proposal-std-dev">
+                <label className="text-sm font-medium text-ui-text" htmlFor="proposal-std-dev">
                   Proposal standard deviation
                 </label>
                 <input
@@ -274,7 +274,7 @@ export default function SimulationControls({
                 />
               </div>
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-ui-muted">
               Choose a proposal that samples across the integration bounds. Draws outside the bounds
               count towards the sample total but contribute zero. If few draws land inside, the
               estimate and its confidence interval can be unreliable.
@@ -284,7 +284,7 @@ export default function SimulationControls({
 
         <div>
           <label
-            className="text-sm font-medium text-slate-700 dark:text-slate-200"
+            className="text-sm font-medium text-ui-text"
             htmlFor="integrand"
           >
             Integrand
@@ -302,7 +302,7 @@ export default function SimulationControls({
             <option value="x_squared">f(x) = x²</option>
             <option value="sin_x">f(x) = sin(x)</option>
           </select>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-ui-muted">
             Trigonometric inputs and bounds are measured in radians.
           </p>
         </div>
@@ -310,7 +310,7 @@ export default function SimulationControls({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label
-              className="text-sm font-medium text-slate-700 dark:text-slate-200"
+              className="text-sm font-medium text-ui-text"
               htmlFor="lower-bound"
             >
               Lower bound
@@ -328,7 +328,7 @@ export default function SimulationControls({
 
           <div>
             <label
-              className="text-sm font-medium text-slate-700 dark:text-slate-200"
+              className="text-sm font-medium text-ui-text"
               htmlFor="upper-bound"
             >
               Upper bound
@@ -347,10 +347,10 @@ export default function SimulationControls({
 
         <div>
           <label
-            className="text-sm font-medium text-slate-700 dark:text-slate-200"
+            className="text-sm font-medium text-ui-text"
             htmlFor="random-seed"
           >
-            Random seed <span className="font-normal text-slate-500">(optional)</span>
+            Random seed <span className="font-normal text-ui-muted">(optional)</span>
           </label>
           <input
             className={inputClasses}
@@ -363,14 +363,14 @@ export default function SimulationControls({
             disabled={isRunning}
             onChange={(event) => updateValue('randomSeed', event.target.value)}
           />
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-ui-muted">
             Use the same seed to reproduce a simulation, or leave it blank.
           </p>
         </div>
 
         {validationError !== null && (
           <p
-            className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-800"
+            className="rounded-lg border border-ui-error bg-ui-subtle p-3 text-sm font-medium text-ui-error"
             role="alert"
           >
             Validation error: {validationError}
@@ -378,7 +378,7 @@ export default function SimulationControls({
         )}
 
         <button
-          className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
+          className="w-full rounded-lg bg-ui-action px-4 py-3 font-semibold text-ui-on-action enabled:hover:bg-ui-action-hover disabled:cursor-not-allowed disabled:bg-ui-subtle disabled:text-ui-muted"
           type="submit"
           disabled={isRunning || !isApiConnected}
         >
@@ -386,7 +386,7 @@ export default function SimulationControls({
         </button>
 
         {!isApiConnected && (
-          <p className="text-center text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-center text-sm text-ui-muted">
             Connect to the API before starting a simulation.
           </p>
         )}

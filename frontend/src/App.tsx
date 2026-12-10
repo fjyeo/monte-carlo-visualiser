@@ -49,6 +49,8 @@ function calculateAnalyticalValue(config: SimulationConfig): number {
 /** Coordinate the API health check, simulation controls, and result display. */
 export default function App() {
   const [status, setStatus] = useState<ConnectionStatus>('checking')
+  const [colourBlindMode, setColourBlindMode] = useState(false)
+  const [highContrastMode, setHighContrastMode] = useState(false)
   const [message, setMessage] = useState<string>('')
   const [requestedSamples, setRequestedSamples] = useState<number | null>(null)
   const [method, setMethod] = useState<SimulationMethod>('standard-mc')
@@ -94,29 +96,16 @@ export default function App() {
 
   // ── Derived display values ─────────────────────────────────────────────────
 
-  /**
-   * badgeClasses — returns Tailwind classes for the status indicator pill.
-   * Green for connected, red for disconnected, grey while checking.
-   */
+  /** Choose the badge colour without relying on it to communicate status. */
   const badgeClasses = (): string => {
     const base = 'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold'
     switch (status) {
       case 'connected':
-        return `${base} bg-green-100 text-green-800`
+        return `${base} bg-ui-subtle text-ui-success`
       case 'disconnected':
-        return `${base} bg-red-100 text-red-800`
+        return `${base} bg-ui-subtle text-ui-error`
       default:
-        return `${base} bg-slate-100 text-slate-600`
-    }
-  }
-
-  /** Small coloured dot displayed inside the badge. */
-  const dotClasses = (): string => {
-    const base = 'h-2.5 w-2.5 rounded-full'
-    switch (status) {
-      case 'connected':    return `${base} bg-green-500`
-      case 'disconnected': return `${base} bg-red-500`
-      default:             return `${base} bg-slate-400 animate-pulse`
+        return `${base} bg-ui-subtle text-ui-muted`
     }
   }
 
@@ -132,28 +121,56 @@ export default function App() {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <main className="min-h-screen px-4 py-10 sm:px-8">
+    <main
+      className="min-h-screen px-4 py-10 sm:px-8"
+      data-colour-blind={colourBlindMode}
+      data-high-contrast={highContrastMode}
+    >
       <div className="mx-auto max-w-6xl">
         <header className="text-center">
-          <h1 className="text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-4xl font-bold tracking-tight text-ui-text">
             Monte Carlo Visualiser
           </h1>
 
-          <p className="mt-2 text-base text-slate-600 dark:text-slate-300">
+          <p className="mt-2 text-base text-ui-muted">
             A-Level Computer Science NEA — interactive simulation explorer
           </p>
 
           <div className="mt-4">
-            <div className={badgeClasses()}>
-              <span className={dotClasses()} aria-hidden="true" />
+            <div className={badgeClasses()} role="status">
+              <span className="h-2.5 w-2.5 rounded-full bg-current" aria-hidden="true" />
               <span>{statusLabel()}</span>
             </div>
           </div>
 
           {message && (
-            <p className="mt-2 text-sm italic text-slate-500 dark:text-slate-400">{message}</p>
+            <p className="mt-2 text-sm italic text-ui-muted">{message}</p>
           )}
         </header>
+
+        <fieldset className="mt-6 rounded-xl border border-ui-border bg-ui-surface p-4">
+          <legend className="px-2 font-semibold text-ui-text">Accessibility</legend>
+          <div className="flex flex-wrap gap-4">
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-ui-action"
+                checked={colourBlindMode}
+                onChange={(event) => setColourBlindMode(event.target.checked)}
+              />
+              Colour-blind mode
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-ui-action"
+                checked={highContrastMode}
+                onChange={(event) => setHighContrastMode(event.target.checked)}
+              />
+              High contrast mode
+            </label>
+          </div>
+        </fieldset>
 
         <div className="mt-10 grid items-start gap-6 lg:grid-cols-2">
           <SimulationControls
