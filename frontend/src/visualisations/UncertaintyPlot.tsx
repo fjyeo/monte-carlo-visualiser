@@ -153,20 +153,20 @@ export default function UncertaintyPlot({
   }, [chunks, requestedSamples])
 
   return (
-    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-      <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+    <section className="mt-6 rounded-2xl border border-ui-border bg-ui-surface p-6 shadow-sm">
+      <h2 className="text-xl font-semibold text-ui-text">
         Uncertainty diagnostic
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+      <p className="mt-1 text-sm text-ui-muted">
         Standard error estimates the uncertainty in the running integral estimate.
       </p>
 
       {chunks.length === 0 ? (
-        <div className="mt-6 rounded-lg border border-dashed border-slate-300 p-10 text-center dark:border-slate-600">
-          <p className="font-medium text-slate-700 dark:text-slate-200">
+        <div className="mt-6 rounded-lg border border-dashed border-ui-border p-10 text-center">
+          <p className="font-medium text-ui-text">
             No uncertainty data yet
           </p>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-ui-muted">
             Run a simulation to see how uncertainty changes with sample count.
           </p>
         </div>
@@ -179,7 +179,7 @@ export default function UncertaintyPlot({
             role="img"
             aria-label="Standard error against number of Monte Carlo samples"
           />
-          <figcaption className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
+          <figcaption className="mt-3 text-center text-xs text-ui-muted">
             The solid line and circular markers show the estimated standard error after each
             streamed sample batch. Lower values indicate a more precise estimate.
           </figcaption>
